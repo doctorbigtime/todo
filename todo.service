@@ -1,0 +1,16 @@
+[Unit]
+Description=Todo Homework Server
+After=network.target redis.service
+Requires=redis.service
+
+[Service]
+Type=simple
+User=sfortas
+WorkingDirectory=/home/sfortas/apps/todo
+ExecStart=/home/sfortas/apps/todo/todo
+Environment=REDIS_URL=redis://127.0.0.1:6379
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
