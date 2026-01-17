@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Homework Tracker</title>
+  <style>
+    :root {
+      --bg: #282828;
+      --bg1: #3c3836;
+      --bg2: #504945;
+      --fg: #ebdbb2;
+      --fg2: #d5c4a1;
+      --red: #fb4934;
+      --green: #b8bb26;
+      --yellow: #fabd2f;
+      --blue: #83a598;
+      --aqua: #8ec07c;
+      --orange: #fe8019;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: monospace;
+      font-size: 16px;
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem 2rem;
+      max-width: 800px;
+    }
+
+    h1 {
+      color: var(--orange);
+      margin-bottom: 1.5rem;
+    }
+
+    .homework-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .homework-item {
+      background: var(--bg1);
+      padding: 0.4rem 0.6rem;
+      border-left: 3px solid var(--yellow);
+      border-radius: 2px;
+    }
+
+    .homework-item.done {
+      border-left-color: var(--green);
+      opacity: 0.7;
+    }
+
+    .homework-title {
+      color: var(--aqua);
+      font-size: 1rem;
+    }
+
+    .homework-description {
+      color: var(--fg2);
+      font-size: 0.85rem;
+    }
+
+    .homework-meta {
+      font-size: 0.75rem;
+      color: var(--blue);
+    }
+
+    .homework-meta span {
+      margin-right: 0.75rem;
+    }
+
+    .state-pending {
+      color: var(--yellow);
+    }
+
+    .state-done {
+      color: var(--green);
+    }
+
+    .loading {
+      color: var(--fg2);
+    }
+
+    .error {
+      color: var(--red);
+    }
+
+    .filter-control {
+      margin-bottom: 1rem;
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .filter-control label {
+      color: var(--fg2);
+      font-size: 0.9rem;
+    }
+
+    .filter-control select {
+      background: var(--bg2);
+      border: 1px solid var(--bg2);
+      color: var(--fg);
+      padding: 0.3rem 0.5rem;
+      font-family: monospace;
+      font-size: 0.9rem;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+
+    .filter-control select:focus {
+      outline: none;
+      border-color: var(--blue);
+    }
+
+    .add-form {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--bg1);
+      padding: 0.75rem 2rem;
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    main {
+      padding-bottom: 3rem;
+    }
+
+    .add-form input {
+      background: var(--bg2);
+      border: 1px solid var(--bg2);
+      color: var(--fg);
+      padding: 0.4rem 0.5rem;
+      font-family: monospace;
+      font-size: 0.9rem;
+      border-radius: 2px;
+    }
+
+    .add-form input:focus {
+      outline: none;
+      border-color: var(--blue);
+    }
+
+    .add-form input[name="title"] {
+      width: 200px;
+    }
+
+    .add-form input[name="description"] {
+      flex: 1;
+      min-width: 150px;
+    }
+
+    .add-form input[name="due_date"] {
+      width: 140px;
+    }
+
+    .add-form button {
+      background: var(--green);
+      color: var(--bg);
+      border: none;
+      padding: 0.4rem 1rem;
+      font-family: monospace;
+      font-size: 0.9rem;
+      cursor: pointer;
+      border-radius: 2px;
+    }
+
+    .add-form button:hover {
+      opacity: 0.9;
+    }
+
+    .homework-item {
+      display: flex;
+      gap: 0.5rem;
+      align-items: flex-start;
+    }
+
+    .homework-checkbox {
+      width: 1rem;
+      height: 1rem;
+      margin-top: 0.1rem;
+      accent-color: var(--green);
+      cursor: pointer;
+    }
+
+    .homework-content {
+      flex: 1;
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: var(--red);
+      cursor: pointer;
+      font-size: 1.2rem;
+      padding: 0;
+      opacity: 0.6;
+    }
+
+    .delete-btn:hover {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Evelyn Homework</h1>
+    <div class="filter-control">
+      <label for="filter">Show:</label>
+      <select id="filter">
+        <option value="upcoming">Due today or later</option>
+        <option value="all">All homework</option>
+      </select>
+    </div>
+    <div id="homework-list" class="homework-list">
+      <p class="loading">Loading...</p>
+    </div>
+  </main>
+
+  <form id="add-form" class="add-form">
+    <input type="text" name="title" placeholder="Title" required>
+    <input type="text" name="description" placeholder="Description">
+    <input type="date" name="due_date" required>
+    <button type="submit">Add</button>
+  </form>
+
+  <script>
+    const API_URL = 'http://192.168.1.1:3000';
+
+    function getTodayString() {
+      const today = new Date();
+      const year = today.getFullYear();
+      const month = String(today.getMonth() + 1).padStart(2, '0');
+      const day = String(today.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    async function loadHomework() {
+      const container = document.getElementById('homework-list');
+      const filter = document.getElementById('filter').value;
+
+      try {
+        const res = await fetch(`${API_URL}/homework`);
+        if (!res.ok) throw new Error('Failed to fetch');
+
+        let homework = await res.json();
+
+        if (filter === 'upcoming') {
+          const today = getTodayString();
+          homework = homework.filter(hw => hw.due_date >= today);
+        }
+
+        if (homework.length === 0) {
+          container.innerHTML = '<p class="loading">No homework yet.</p>';
+          return;
+        }
+
+        container.innerHTML = homework.map(hw => `
+          <div class="homework-item ${hw.state}">
+            <input type="checkbox" class="homework-checkbox" data-id="${hw.id}" ${hw.state === 'done' ? 'checked' : ''}>
+            <div class="homework-content">
+              <div class="homework-title">${escapeHtml(hw.title)}</div>
+              <div class="homework-description">${escapeHtml(hw.description)}</div>
+              <div class="homework-meta">
+                <span>Due: ${hw.due_date}</span>
+                ${hw.completed_date ? `<span>Completed: ${hw.completed_date}</span>` : ''}
+              </div>
+            </div>
+            <button class="delete-btn" data-id="${hw.id}">x</button>
+          </div>
+        `).join('');
+
+        container.querySelectorAll('.homework-checkbox').forEach(cb => {
+          cb.addEventListener('change', toggleHomework);
+        });
+
+        container.querySelectorAll('.delete-btn').forEach(btn => {
+          btn.addEventListener('click', deleteHomework);
+        });
+      } catch (e) {
+        container.innerHTML = `<p class="error">Error loading homework: ${e.message}</p>`;
+      }
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    async function toggleHomework(e) {
+      const id = e.target.dataset.id;
+      const action = e.target.checked ? 'complete' : 'uncomplete';
+
+      try {
+        const res = await fetch(`${API_URL}/homework/${id}/${action}`, {
+          method: 'PUT'
+        });
+
+        if (!res.ok) throw new Error('Failed to update');
+
+        loadHomework();
+      } catch (err) {
+        alert('Error: ' + err.message);
+        loadHomework();
+      }
+    }
+
+    async function deleteHomework(e) {
+      const id = e.target.dataset.id;
+
+      try {
+        const res = await fetch(`${API_URL}/homework/${id}`, {
+          method: 'DELETE'
+        });
+
+        if (!res.ok) throw new Error('Failed to delete');
+
+        loadHomework();
+      } catch (err) {
+        alert('Error: ' + err.message);
+      }
+    }
+
+    document.getElementById('add-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const form = e.target;
+      const data = {
+        title: form.title.value,
+        description: form.description.value,
+        due_date: form.due_date.value
+      };
+
+      try {
+        const res = await fetch(`${API_URL}/homework`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+
+        if (!res.ok) throw new Error('Failed to add homework');
+
+        form.reset();
+        loadHomework();
+      } catch (e) {
+        alert('Error: ' + e.message);
+      }
+    });
+
+    document.getElementById('filter').addEventListener('change', loadHomework);
+
+    loadHomework();
+  </script>
+</body>
+</html>
